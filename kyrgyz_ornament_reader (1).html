@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Шырдак · Kyrgyz Ornament Reader</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Almendra+SC&family=Noto+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --crimson:    #9B1C1C;
+    --deep-red:   #6B0F0F;
+    --gold:       #C8962A;
+    --gold-light: #E8B84B;
+    --indigo:     #1A2147;
+    --indigo-mid: #243060;
+    --cream:      #F5EDD8;
+    --cream-dark: #EAD9B8;
+    --ink:        #12150F;
+    --sage:       #3B5E3E;
+    --white:      #FDFAF4;
+    --shadow:     rgba(10,8,5,0.55);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--indigo);
+    color: var(--cream);
+    font-family: 'Noto Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── ORNAMENTAL BORDER ── */
+  .border-pattern {
+    height: 10px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--crimson) 0px, var(--crimson) 10px,
+      var(--gold) 10px, var(--gold) 20px,
+      var(--deep-red) 20px, var(--deep-red) 30px,
+      var(--gold) 30px, var(--gold) 40px
+    );
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--deep-red);
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(200,150,42,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 50%, rgba(26,33,71,0.4) 0%, transparent 60%);
+    padding: 2rem 1.5rem 1.6rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='rgba(200,150,42,0.12)' stroke-width='1'%3E%3Cpath d='M30 5 L55 30 L30 55 L5 30 Z'/%3E%3Cpath d='M30 12 L48 30 L30 48 L12 30 Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 60px 60px;
+    opacity: 0.5;
+  }
+
+  .header-knotwork {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .header-diamond {
+    width: 22px; height: 22px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Almendra SC', serif;
+    font-size: clamp(1.5rem, 5vw, 2.6rem);
+    color: var(--gold-light);
+    letter-spacing: 0.08em;
+    position: relative;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  }
+
+  header p.subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(0.85rem, 2.5vw, 1.05rem);
+    color: var(--cream-dark);
+    opacity: 0.85;
+    letter-spacing: 0.04em;
+    position: relative;
+  }
+
+  /* ── LANGUAGE SWITCHER ── */
+  .lang-switcher {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+  }
+
+  .lang-btn {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(200,150,42,0.35);
+    color: var(--cream-dark);
+    font-family: 'Almendra SC', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    padding: 0.3rem 0.75rem;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .lang-btn:hover { border-color: var(--gold); color: var(--gold-light); }
+
+  .lang-btn.active {
+    background: rgba(200,150,42,0.2);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* ── API KEY SETUP ── */
+  #setup-section {
+    max-width: 560px;
+    margin: 2.5rem auto;
+    padding: 0 1rem;
+  }
+
+  .setup-card {
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.35);
+    border-radius: 4px;
+    padding: 1.8rem;
+    text-align: center;
+  }
+
+  .setup-card h2 {
+    font-family: 'Almendra SC', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .setup-card p {
+    font-size: 0.85rem;
+    color: var(--cream-dark);
+    opacity: 0.75;
+    margin-bottom: 1.2rem;
+    line-height: 1.5;
+  }
+
+  .key-input-row {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .key-input-row input {
+    flex: 1;
+    min-width: 180px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(200,150,42,0.4);
+    border-radius: 3px;
+    color: var(--cream);
+    padding: 0.65rem 1rem;
+    font-family: 'Noto Sans', monospace;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .key-input-row input:focus { border-color: var(--gold); }
+
+  .btn-primary {
+    background: var(--crimson);
+    color: var(--cream);
+    border: none;
+    border-radius: 3px;
+    padding: 0.65rem 1.4rem;
+    font-family: 'Almendra SC', serif;
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: #7a1515; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .key-status {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+    min-height: 1.2em;
+  }
+  .key-status.ok { color: #6fcf97; }
+  .key-status.err { color: #eb5757; }
+
+  /* ── MAIN APP ── */
+  #app { display: none; }
+  #app.visible { display: block; }
+
+  /* ── TABS ── */
+  .tabs-bar {
+    background: var(--indigo-mid);
+    border-bottom: 2px solid var(--crimson);
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--cream-dark);
+    font-family: 'Almendra SC', serif;
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+    padding: 0.9rem 1.4rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .tab-btn.active {
+    color: var(--gold-light);
+    background: rgba(200,150,42,0.08);
+  }
+
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; right: 0;
+    height: 2px;
+    background: var(--gold);
+  }
+
+  .tab-panel { display: none; padding: 2rem 1rem 4rem; max-width: 860px; margin: 0 auto; }
+  .tab-panel.active { display: block; }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2px dashed rgba(200,150,42,0.4);
+    border-radius: 6px;
+    padding: 3rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: rgba(0,0,0,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--gold);
+    background: rgba(200,150,42,0.06);
+  }
+
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .upload-icon { font-size: 3rem; margin-bottom: 0.8rem; display: block; filter: drop-shadow(0 2px 8px rgba(200,150,42,0.3)); }
+
+  .upload-zone h3 {
+    font-family: 'Almendra SC', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    margin-bottom: 0.4rem;
+  }
+
+  .upload-zone p {
+    font-size: 0.82rem;
+    color: var(--cream-dark);
+    opacity: 0.65;
+  }
+
+  /* ── MODE SELECTOR ── */
+  .mode-selector {
+    display: flex;
+    gap: 0.6rem;
+    margin: 1.2rem 0;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    flex: 1;
+    min-width: 130px;
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.3);
+    color: var(--cream-dark);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    padding: 0.7rem 1rem;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .mode-btn.selected {
+    background: var(--crimson);
+    border-color: var(--crimson);
+    color: var(--cream);
+  }
+
+  /* ── ANALYZE BUTTON ── */
+  .analyze-btn {
+    width: 100%;
+    margin-top: 1rem;
+    background: linear-gradient(135deg, var(--crimson), var(--deep-red));
+    color: var(--cream);
+    border: none;
+    border-radius: 4px;
+    padding: 1rem;
+    font-family: 'Almendra SC', serif;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    box-shadow: 0 4px 20px rgba(155,28,28,0.4);
+  }
+  .analyze-btn:hover { opacity: 0.9; }
+  .analyze-btn:active { transform: scale(0.98); }
+  .analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* ── PREVIEW IMAGE ── */
+  #preview-container {
+    margin: 1.2rem 0;
+    display: none;
+    position: relative;
+  }
+
+  #preview-img {
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid rgba(200,150,42,0.25);
+    background: rgba(0,0,0,0.2);
+  }
+
+  .preview-clear {
+    position: absolute;
+    top: 0.5rem; right: 0.5rem;
+    background: rgba(0,0,0,0.6);
+    border: none;
+    color: var(--cream);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.3);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 1.5rem;
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    background: var(--deep-red);
+    background-image: repeating-linear-gradient(
+      90deg, transparent, transparent 30px,
+      rgba(200,150,42,0.08) 30px, rgba(200,150,42,0.08) 31px
+    );
+    padding: 0.9rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .result-header h3 {
+    font-family: 'Almendra SC', serif;
+    font-size: 0.95rem;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── SCROLLABLE RESULT BODY ── */
+  .result-body {
+    padding: 1.2rem 1.4rem 1.4rem;
+    max-height: 520px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200,150,42,0.35) transparent;
+  }
+
+  .result-body::-webkit-scrollbar { width: 6px; }
+  .result-body::-webkit-scrollbar-track { background: transparent; }
+  .result-body::-webkit-scrollbar-thumb { background: rgba(200,150,42,0.35); border-radius: 3px; }
+  .result-body::-webkit-scrollbar-thumb:hover { background: rgba(200,150,42,0.6); }
+
+  /* ── ORNAMENT ENTRY (new laconic layout) ── */
+  .ornament-entry {
+    border-left: 2px solid rgba(200,150,42,0.35);
+    padding: 0.6rem 0 0.6rem 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .ornament-entry:last-child { margin-bottom: 0; }
+
+  .ornament-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    color: var(--gold-light);
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+
+  .ornament-kyrgyz {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.88rem;
+    color: var(--cream-dark);
+    font-style: italic;
+    opacity: 0.75;
+    margin-bottom: 0.35rem;
+  }
+
+  .ornament-meaning {
+    font-size: 0.87rem;
+    line-height: 1.6;
+    color: var(--cream);
+    opacity: 0.88;
+  }
+
+  .result-body h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    color: var(--gold-light);
+    margin: 1rem 0 0.35rem;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid rgba(200,150,42,0.15);
+    padding-bottom: 0.2rem;
+  }
+
+  .result-body h4:first-child { margin-top: 0; }
+
+  .result-body p, .result-body li {
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--cream);
+    opacity: 0.9;
+  }
+
+  .result-body ul { padding-left: 1.2rem; margin-top: 0.3rem; }
+  .result-body li { margin-bottom: 0.25rem; }
+
+  .result-body strong { color: var(--gold-light); font-weight: 500; }
+
+  .result-summary {
+    margin-top: 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid rgba(200,150,42,0.2);
+    font-size: 0.87rem;
+    line-height: 1.65;
+    color: var(--cream-dark);
+    font-style: italic;
+    opacity: 0.8;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid rgba(200,150,42,0.2);
+    margin: 0.9rem 0;
+  }
+
+  /* ── LOADING ── */
+  .loading-wrap { text-align: center; padding: 2.5rem 1rem; }
+
+  .weave-spinner {
+    width: 56px; height: 56px;
+    margin: 0 auto 1rem;
+    position: relative;
+  }
+
+  .weave-spinner::before, .weave-spinner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid transparent;
+    border-radius: 50%;
+  }
+
+  .weave-spinner::before {
+    border-top-color: var(--gold);
+    border-right-color: var(--gold);
+    animation: spin 1.1s linear infinite;
+  }
+
+  .weave-spinner::after {
+    border-bottom-color: var(--crimson);
+    border-left-color: var(--crimson);
+    animation: spin 1.1s linear infinite reverse;
+    inset: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--cream-dark);
+    opacity: 0.7;
+    font-size: 1rem;
+  }
+
+  .kb-grid {
+    margin-top: 1.2rem;
+  }
+
+  .kb-section-header {
+    margin: 2rem 0 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--crimson);
+  }
+
+  .kb-section-header:first-child { margin-top: 0; }
+
+  .kb-section-header h2 {
+    font-family: 'Almendra SC', serif;
+    font-size: 1rem;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+    margin-bottom: 0.2rem;
+  }
+
+  .kb-section-header p {
+    font-size: 0.78rem;
+    color: var(--cream-dark);
+    opacity: 0.6;
+    font-style: italic;
+  }
+
+  .kb-group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .kb-card {
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.25);
+    border-radius: 4px;
+    padding: 1.2rem;
+    transition: border-color 0.2s;
+  }
+
+  .kb-card:hover { border-color: rgba(200,150,42,0.55); }
+
+  .kb-card h3 {
+    font-family: 'Almendra SC', serif;
+    font-size: 0.95rem;
+    color: var(--gold-light);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kb-card p {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--cream-dark);
+    opacity: 0.8;
+  }
+
+  .kb-icon { font-size: 1.2rem; }
+
+  /* ── HISTORY ── */
+  .history-list { margin-top: 1rem; }
+
+  .history-item {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem;
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.2);
+    border-radius: 4px;
+    margin-bottom: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .history-item:hover { border-color: rgba(200,150,42,0.5); }
+
+  .history-meta { flex: 1; overflow: hidden; }
+
+  .history-meta strong {
+    display: block;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    color: var(--gold-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-meta span {
+    font-size: 0.78rem;
+    color: var(--cream-dark);
+    opacity: 0.6;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--cream-dark);
+    opacity: 0.45;
+  }
+
+  .empty-state .empty-icon { font-size: 3rem; display: block; margin-bottom: 0.8rem; }
+
+  /* ── SETTINGS ── */
+  .settings-group {
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.25);
+    border-radius: 4px;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .settings-group h3 {
+    font-family: 'Almendra SC', serif;
+    font-size: 0.92rem;
+    color: var(--gold-light);
+    margin-bottom: 1rem;
+    letter-spacing: 0.04em;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  .settings-row:last-child { margin-bottom: 0; }
+
+  .settings-row label {
+    font-size: 0.85rem;
+    color: var(--cream-dark);
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .settings-row label small {
+    display: block;
+    opacity: 0.55;
+    font-size: 0.75rem;
+    margin-top: 0.15rem;
+  }
+
+  .settings-row select, .settings-row input[type=text] {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(200,150,42,0.35);
+    color: var(--cream);
+    border-radius: 3px;
+    padding: 0.45rem 0.8rem;
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 0.82rem;
+    min-width: 160px;
+    outline: none;
+  }
+
+  .settings-row input[type=text] { flex: 1; min-width: 200px; }
+
+  .toggle {
+    position: relative;
+    display: inline-block;
+    width: 46px; height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.4);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: 1px solid rgba(200,150,42,0.3);
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 2px; top: 2px;
+    background: var(--cream-dark);
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--crimson); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+  .custom-kb-area {
+    width: 100%;
+    min-height: 160px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(200,150,42,0.3);
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Noto Sans', monospace;
+    font-size: 0.8rem;
+    padding: 0.8rem;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+    margin-top: 0.5rem;
+  }
+
+  /* ── MULTI-IMAGE SHYRDAK ── */
+  .multi-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 0.7rem;
+    margin: 1rem 0;
+  }
+
+  .multi-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid rgba(200,150,42,0.3);
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(0,0,0,0.2);
+  }
+
+  .multi-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .multi-thumb .remove-btn {
+    position: absolute;
+    top: 3px; right: 3px;
+    background: rgba(155,28,28,0.85);
+    border: none; color: white;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.75rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .add-more-btn {
+    aspect-ratio: 1;
+    border: 2px dashed rgba(200,150,42,0.35);
+    border-radius: 3px;
+    background: rgba(0,0,0,0.1);
+    color: var(--gold);
+    font-size: 2rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .add-more-btn:hover { border-color: var(--gold); background: rgba(200,150,42,0.06); }
+  .add-more-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: 'Almendra SC', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(200,150,42,0.25);
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--indigo-mid);
+    border: 1px solid rgba(200,150,42,0.4);
+    color: var(--cream);
+    padding: 0.7rem 1.4rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    transition: transform 0.3s;
+    z-index: 9999;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center;
+    padding: 1.5rem 1rem 2rem;
+    font-size: 0.75rem;
+    color: var(--cream-dark);
+    opacity: 0.35;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+  }
+
+  @media (max-width: 500px) {
+    .tab-btn { padding: 0.8rem 0.9rem; font-size: 0.78rem; }
+    .result-body { padding: 1rem; max-height: 420px; }
+    .kb-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="border-pattern"></div>
+
+<header>
+  <div class="header-knotwork">
+    <div class="header-diamond"></div>
+    <h1>Шырдак · Ornament Reader</h1>
+    <div class="header-diamond"></div>
+  </div>
+  <p class="subtitle" data-i18n="subtitle">Decoding the living language of Kyrgyz felt craft</p>
+  <div class="lang-switcher">
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('ky')">KY</button>
+    <button class="lang-btn" onclick="setLang('ru')">RU</button>
+  </div>
+</header>
+
+<div class="border-pattern"></div>
+
+<!-- API KEY SETUP -->
+<div id="setup-section">
+  <div class="setup-card">
+    <h2 data-i18n="setup_title">Enter Your API Key</h2>
+    <p data-i18n="setup_desc">Your key is stored only in this browser session — never sent anywhere except directly to Anthropic's API.</p>
+    <div class="key-input-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-…" autocomplete="off" spellcheck="false">
+      <button class="btn-primary" onclick="saveKey()" data-i18n="connect">Connect</button>
+    </div>
+    <div class="key-status" id="key-status"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('analyze')" data-i18n="tab_analyze">⬡ Analyze</button>
+    <button class="tab-btn" onclick="switchTab('shyrdak')" data-i18n="tab_shyrdak">◈ Full Shyrdak</button>
+    <button class="tab-btn" onclick="switchTab('knowledge')" data-i18n="tab_kb">◉ Ornaments</button>
+    <button class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history">◎ History</button>
+    <button class="tab-btn" onclick="switchTab('settings')" data-i18n="tab_settings">⚙ Settings</button>
+  </nav>
+
+  <!-- ══ TAB: ANALYZE ══ -->
+  <div class="tab-panel active" id="tab-analyze">
+
+    <div class="section-label" data-i18n="upload_label">Upload Ornament Image</div>
+
+    <div class="upload-zone" id="upload-zone"
+         ondragover="handleDragOver(event)"
+         ondragleave="handleDragLeave(event)"
+         ondrop="handleDrop(event, 'single')">
+      <input type="file" accept="image/*" id="file-input" onchange="handleFile(event, 'single')">
+      <span class="upload-icon">🧶</span>
+      <h3 data-i18n="drop_here">Drop an image here</h3>
+      <p data-i18n="drop_hint">Or tap to choose · Supports JPG, PNG, WEBP<br>Photos of shyrdak, tush kyiz, ala-kiyiz</p>
+    </div>
+
+    <div id="preview-container">
+      <img id="preview-img" src="" alt="Preview">
+      <button class="preview-clear" onclick="clearSingle()">✕</button>
+    </div>
+
+    <div class="section-label" style="margin-top:1.2rem" data-i18n="mode_label">Analysis Mode</div>
+
+    <div class="mode-selector">
+      <button class="mode-btn selected" onclick="setMode(this,'identify')" data-mode="identify" data-i18n="mode_identify">
+        🔍 Identify Ornaments
+      </button>
+      <button class="mode-btn" onclick="setMode(this,'meanings')" data-mode="meanings" data-i18n="mode_meanings">
+        📖 Deep Meanings
+      </button>
+      <button class="mode-btn" onclick="setMode(this,'combined')" data-mode="combined" data-i18n="mode_combined">
+        ✦ Combined Story
+      </button>
+    </div>
+
+    <button class="analyze-btn" id="analyze-btn" onclick="analyzeImage()" disabled data-i18n="btn_analyze">
+      Read the Ornaments
+    </button>
+
+    <div id="result-area"></div>
+  </div>
+
+  <!-- ══ TAB: FULL SHYRDAK ══ -->
+  <div class="tab-panel" id="tab-shyrdak">
+
+    <div class="section-label" data-i18n="multi_label">Upload Multiple Ornament Images</div>
+
+    <p style="font-size:0.85rem;color:var(--cream-dark);opacity:0.7;margin-bottom:1rem;line-height:1.5;" data-i18n="multi_desc">
+      Upload photos of individual ornaments or sections of a shyrdak. The AI will analyze each piece, then interpret the combined symbolic meaning of the whole composition.
+    </p>
+
+    <div class="multi-upload-grid" id="multi-grid">
+      <div class="add-more-btn" title="Add image">
+        <input type="file" accept="image/*" multiple onchange="handleMultiFile(event)">
+        ＋
+      </div>
+    </div>
+
+    <div id="multi-count" style="font-size:0.8rem;color:var(--gold);margin-bottom:1rem;"></div>
+
+    <button class="analyze-btn" id="shyrdak-btn" onclick="analyzeShyrdak()" disabled data-i18n="btn_shyrdak">
+      Read the Full Shyrdak
+    </button>
+
+    <div id="shyrdak-result"></div>
+  </div>
+
+  <!-- ══ TAB: KNOWLEDGE BASE ══ -->
+  <div class="tab-panel" id="tab-knowledge">
+    <div class="section-label" data-i18n="kb_label">Core Ornament Families</div>
+    <div class="kb-grid" id="kb-grid"></div>
+  </div>
+
+  <!-- ══ TAB: HISTORY ══ -->
+  <div class="tab-panel" id="tab-history">
+    <div class="section-label" data-i18n="history_label">Past Readings</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <!-- ══ TAB: SETTINGS ══ -->
+  <div class="tab-panel" id="tab-settings">
+
+    <div class="settings-group">
+      <h3 data-i18n="settings_api">API Connection</h3>
+      <div class="settings-row">
+        <label>API Key<small data-i18n="settings_key_hint">Changes take effect immediately</small></label>
+        <input type="text" id="settings-key" placeholder="sk-ant-api03-…" style="font-family:monospace">
+      </div>
+      <div class="settings-row">
+        <label data-i18n="settings_model">Model<small data-i18n="settings_model_hint">Sonnet = best; Haiku = fastest</small></label>
+        <select id="model-select">
+          <option value="claude-sonnet-4-5-20251022">Claude Sonnet 4.5 (Recommended)</option>
+          <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (Fastest)</option>
+          <option value="claude-opus-4-5-20251101">Claude Opus 4.5 (Most capable)</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="applySettings()" style="margin-top:0.5rem" data-i18n="save_settings">Save Settings</button>
+    </div>
+
+    <div class="settings-group">
+      <h3 data-i18n="settings_prefs">Analysis Preferences</h3>
+      <div class="settings-row">
+        <label data-i18n="settings_lang">Response language<small data-i18n="settings_lang_hint">Language for analysis output</small></label>
+        <select id="lang-select">
+          <option value="English">English</option>
+          <option value="Kyrgyz">Kyrgyzcha</option>
+          <option value="Russian">Русский</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <label data-i18n="settings_refs">Include scholarly references<small data-i18n="settings_refs_hint">Cite academic sources where known</small></label>
+        <label class="toggle"><input type="checkbox" id="toggle-refs" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="settings-row">
+        <label data-i18n="settings_spirit">Include spiritual/protective meanings<small data-i18n="settings_spirit_hint">Shamanistic and Islamic layers</small></label>
+        <label class="toggle"><input type="checkbox" id="toggle-spirit" checked><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <h3 data-i18n="settings_custom">Custom Knowledge Base</h3>
+      <p style="font-size:0.82rem;color:var(--cream-dark);opacity:0.7;line-height:1.5;" data-i18n="custom_desc">
+        Add your own ornament descriptions, family names, or regional variations. This text will be included in every analysis prompt.
+      </p>
+      <textarea class="custom-kb-area" id="custom-kb"
+        placeholder="Example:&#10;ORNAMENT: Ийри муйуз (Curved Horn)&#10;FAMILY: Animal-derived&#10;REGION: Naryn&#10;MEANING: Prosperity, male strength…"></textarea>
+      <button class="btn-primary" onclick="saveCustomKB()" style="margin-top:0.7rem" data-i18n="save_kb">Save Knowledge</button>
+    </div>
+
+  </div>
+
+</div><!-- #app -->
+
+<footer data-i18n="footer">Шырдак · Reading the woven language of the Kyrgyz mountains</footer>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// TRANSLATIONS
+// ═══════════════════════════════════════════
+const TRANSLATIONS = {
+  en: {
+    subtitle: 'Decoding the living language of Kyrgyz felt craft',
+    setup_title: 'Enter Your API Key',
+    setup_desc: 'Your key is stored only in this browser — never sent anywhere except directly to Anthropic\'s API.',
+    connect: 'Connect',
+    tab_analyze: '⬡ Analyze',
+    tab_shyrdak: '◈ Full Shyrdak',
+    tab_kb: '◉ Ornaments',
+    tab_history: '◎ History',
+    tab_settings: '⚙ Settings',
+    upload_label: 'Upload Ornament Image',
+    drop_here: 'Drop an image here',
+    drop_hint: 'Or tap to choose · JPG, PNG, WEBP · Shyrdak, tush kyiz, ala-kiyiz',
+    mode_label: 'Analysis Mode',
+    mode_identify: '🔍 Identify Ornaments',
+    mode_meanings: '📖 Deep Meanings',
+    mode_combined: '✦ Combined Story',
+    btn_analyze: 'Read the Ornaments',
+    multi_label: 'Upload Multiple Images',
+    multi_desc: 'Upload photos of ornament sections. The AI reads each piece then interprets the combined symbolic meaning.',
+    btn_shyrdak: 'Read the Full Shyrdak',
+    kb_label: 'Core Ornament Families',
+    history_label: 'Past Readings',
+    settings_api: 'API Connection',
+    settings_key_hint: 'Changes take effect immediately',
+    settings_model: 'Model',
+    settings_model_hint: 'Sonnet = best; Haiku = fastest',
+    save_settings: 'Save Settings',
+    settings_prefs: 'Analysis Preferences',
+    settings_lang: 'Response language',
+    settings_lang_hint: 'Language for analysis output',
+    settings_refs: 'Scholarly references',
+    settings_refs_hint: 'Cite academic sources where known',
+    settings_spirit: 'Spiritual / protective meanings',
+    settings_spirit_hint: 'Shamanistic and Islamic layers',
+    settings_custom: 'Custom Knowledge Base',
+    custom_desc: 'Add ornament descriptions, family names, or regional variations. Included in every prompt.',
+    save_kb: 'Save Knowledge',
+    footer: 'Шырдак · Reading the woven language of the Kyrgyz mountains',
+    key_saved: '✓ Key saved — welcome!',
+    key_err: '✗ Key should start with sk-ant-',
+    key_loaded: '✓ API key loaded from storage',
+    settings_saved: 'Settings saved ✓',
+    reading: 'Reading the threads…',
+    weaving: 'Weaving the reading…',
+    no_history: 'No readings yet',
+    full_shyrdak: 'Full Shyrdak',
+    from_history: 'From History',
+    images_added: 'image(s) added',
+    mode_identify_label: 'Ornament Identification',
+    mode_meanings_label: 'Deep Symbolic Reading',
+    mode_combined_label: 'Narrative Composition',
+    individual_readings: 'Individual Ornament Readings ▾',
+    full_reading: 'Full Shyrdak Reading',
+  },
+  ky: {
+    subtitle: 'Кыргыз кийиз өнөрүнүн тилин ачыктоо',
+    setup_title: 'API ачкычыңызды киргизиңиз',
+    setup_desc: 'Ачкыч браузерде сакталат — Anthropic APIсине гана жөнөтүлөт.',
+    connect: 'Туташуу',
+    tab_analyze: '⬡ Талдоо',
+    tab_shyrdak: '◈ Толук шырдак',
+    tab_kb: '◉ Оюмдар',
+    tab_history: '◎ Тарых',
+    tab_settings: '⚙ Жөндөөлөр',
+    upload_label: 'Оюм сүрөтүн жүктөңүз',
+    drop_here: 'Сүрөттү бул жерге таштаңыз',
+    drop_hint: 'Же тандаңыз · JPG, PNG, WEBP · Шырдак, туш кийиз, ала кийиз',
+    mode_label: 'Талдоо режими',
+    mode_identify: '🔍 Оюмдарды аныктоо',
+    mode_meanings: '📖 Терең мааниси',
+    mode_combined: '✦ Биргелешкен окуя',
+    btn_analyze: 'Оюмдарды окуу',
+    multi_label: 'Бир нече сүрөт жүктөңүз',
+    multi_desc: 'Шырдактын бөлүктөрүнүн сүрөттөрүн жүктөңүз. Жасалма интеллект ар бир бөлүктү талдап, жалпы маанисин ачат.',
+    btn_shyrdak: 'Толук шырдакты окуу',
+    kb_label: 'Негизги оюм үй-бүлөлөрү',
+    history_label: 'Мурунку окуулар',
+    settings_api: 'API туташуусу',
+    settings_key_hint: 'Өзгөртүүлөр дароо колдонулат',
+    settings_model: 'Модель',
+    settings_model_hint: 'Sonnet = мыкты; Haiku = эң тез',
+    save_settings: 'Жөндөөлөрдү сактоо',
+    settings_prefs: 'Талдоо жөндөөлөрү',
+    settings_lang: 'Жооптун тили',
+    settings_lang_hint: 'Талдоо натыйжасынын тили',
+    settings_refs: 'Илимий шилтемелер',
+    settings_refs_hint: 'Академиялык булактарды келтируу',
+    settings_spirit: 'Руханий / коргоочу маанилер',
+    settings_spirit_hint: 'Шаман жана Ислам катмарлары',
+    settings_custom: 'Өзүмдүн билим базам',
+    custom_desc: 'Өз оюм сүрөттөөлөрүңүздү, аймак өзгөчөлүктөрүн кошуңуз. Ар бир талдоого кошулат.',
+    save_kb: 'Билимди сактоо',
+    footer: 'Шырдак · Кыргыз тоолорунун токулган тилин окуу',
+    key_saved: '✓ Ачкыч сакталды — кош келиңиз!',
+    key_err: '✗ Ачкыч sk-ant- менен башталышы керек',
+    key_loaded: '✓ API ачкычы жүктөлдү',
+    settings_saved: 'Жөндөөлөр сакталды ✓',
+    reading: 'Жиптер окулууда…',
+    weaving: 'Окуу токулууда…',
+    no_history: 'Азырынча окуулар жок',
+    full_shyrdak: 'Толук шырдак',
+    from_history: 'Тарыхтан',
+    images_added: 'сүрөт кошулду',
+    mode_identify_label: 'Оюмдарды аныктоо',
+    mode_meanings_label: 'Терең символдук окуу',
+    mode_combined_label: 'Баяндамалык композиция',
+    individual_readings: 'Жеке оюм окуулары ▾',
+    full_reading: 'Толук шырдак окуусу',
+  },
+  ru: {
+    subtitle: 'Расшифровка живого языка кыргызского войлочного искусства',
+    setup_title: 'Введите ваш API-ключ',
+    setup_desc: 'Ключ хранится только в браузере — никуда не передаётся, кроме API Anthropic.',
+    connect: 'Подключить',
+    tab_analyze: '⬡ Анализ',
+    tab_shyrdak: '◈ Полный Шырдак',
+    tab_kb: '◉ Орнаменты',
+    tab_history: '◎ История',
+    tab_settings: '⚙ Настройки',
+    upload_label: 'Загрузите изображение орнамента',
+    drop_here: 'Перетащите изображение сюда',
+    drop_hint: 'Или выберите файл · JPG, PNG, WEBP · Шырдак, туш кийиз, ала кийиз',
+    mode_label: 'Режим анализа',
+    mode_identify: '🔍 Определить орнаменты',
+    mode_meanings: '📖 Глубокое значение',
+    mode_combined: '✦ Общая история',
+    btn_analyze: 'Прочитать орнаменты',
+    multi_label: 'Загрузите несколько изображений',
+    multi_desc: 'Загрузите фото фрагментов шырдака. ИИ проанализирует каждый фрагмент и раскроет общее символическое значение.',
+    btn_shyrdak: 'Прочитать полный шырдак',
+    kb_label: 'Основные семейства орнаментов',
+    history_label: 'Прошлые чтения',
+    settings_api: 'Подключение API',
+    settings_key_hint: 'Изменения вступают в силу немедленно',
+    settings_model: 'Модель',
+    settings_model_hint: 'Sonnet = лучший; Haiku = самый быстрый',
+    save_settings: 'Сохранить настройки',
+    settings_prefs: 'Настройки анализа',
+    settings_lang: 'Язык ответа',
+    settings_lang_hint: 'Язык результатов анализа',
+    settings_refs: 'Научные ссылки',
+    settings_refs_hint: 'Цитировать академические источники',
+    settings_spirit: 'Духовные / защитные значения',
+    settings_spirit_hint: 'Слои шаманизма и ислама',
+    settings_custom: 'Пользовательская база знаний',
+    custom_desc: 'Добавьте свои описания орнаментов, региональные особенности. Включается в каждый запрос.',
+    save_kb: 'Сохранить знания',
+    footer: 'Шырдак · Чтение тканого языка кыргызских гор',
+    key_saved: '✓ Ключ сохранён — добро пожаловать!',
+    key_err: '✗ Ключ должен начинаться с sk-ant-',
+    key_loaded: '✓ API-ключ загружен из хранилища',
+    settings_saved: 'Настройки сохранены ✓',
+    reading: 'Читаем нити…',
+    weaving: 'Ткём чтение…',
+    no_history: 'Чтений пока нет',
+    full_shyrdak: 'Полный шырдак',
+    from_history: 'Из истории',
+    images_added: 'изображений добавлено',
+    mode_identify_label: 'Определение орнаментов',
+    mode_meanings_label: 'Глубокое символическое чтение',
+    mode_combined_label: 'Нарративная композиция',
+    individual_readings: 'Чтения отдельных орнаментов ▾',
+    full_reading: 'Полное чтение шырдака',
+  }
+};
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let apiKey = localStorage.getItem('shyrdak_key') || '';
+let selectedMode = 'identify';
+let singleImageB64 = null;
+let singleImageMime = 'image/jpeg';
+let multiImages = [];
+let history = JSON.parse(localStorage.getItem('shyrdak_history') || '[]');
+let settings = JSON.parse(localStorage.getItem('shyrdak_settings') || '{}');
+let currentLang = localStorage.getItem('shyrdak_ui_lang') || 'en';
+
+settings.model    = settings.model    || 'claude-sonnet-4-5-20251022';
+settings.lang     = settings.lang     || 'English';
+settings.refs     = settings.refs     !== undefined ? settings.refs : true;
+settings.spirit   = settings.spirit   !== undefined ? settings.spirit : true;
+settings.customKB = settings.customKB || '';
+
+// ═══════════════════════════════════════════
+// LANGUAGE SWITCHER
+// ═══════════════════════════════════════════
+function t(key) {
+  return (TRANSLATIONS[currentLang] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('shyrdak_ui_lang', lang);
+  // Sync Claude response language with UI language
+  const langMap = { en: 'English', ky: 'Kyrgyz', ru: 'Russian' };
+  if (langMap[lang]) {
+    settings.lang = langMap[lang];
+    localStorage.setItem('shyrdak_settings', JSON.stringify(settings));
+    // Update the settings dropdown to reflect the change
+    const sel = document.getElementById('lang-select');
+    if (sel) sel.value = settings.lang;
+  }
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.toLowerCase() === lang);
+  });
+  applyTranslations();
+}
+
+function applyTranslations() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (val) el.textContent = val;
+  });
+  // Update dynamic text that may already be rendered
+  const noHistory = document.querySelector('.empty-state');
+  if (noHistory) noHistory.innerHTML = `<span class="empty-icon">◎</span>${t('no_history')}`;
+}
+
+// ═══════════════════════════════════════════
+// KNOWLEDGE BASE
+// ═══════════════════════════════════════════
+const ORNAMENT_KB = [
+
+  // ══════════════════════════════════════════
+  // ШЫРДАК «БУГУ ЭНЕ» — разбит на орнаменты
+  // ══════════════════════════════════════════
+  { icon: '🦌', name: 'Шырдак «Бугу Эне» — сюжет', kyrgyz: 'Бугу Эне шырдагы',
+    group: 'shyrdak_bugu',
+    text: 'Шырдак рассказывает миф о Бугу Эне — прародительнице рода, священной оленихе, которая спасла детей и дала начало новому поколению. Цвета: тёмно-красный — жизнь, кровь рода, сила и защита; белый — священность и покровительство Бугу Эне; тёмно-синий — воды Иссык-Куля, память и вечность; золотисто-оранжевый — солнце, тепло рода; чёрный — испытания и разрушение связи с природой.' },
+  { icon: '🐏', name: 'Кочкор Мүйүз (Рога барана) · Бугу Эне', kyrgyz: 'Кочкор мүйүз',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ силы, достатка и защиты. В центре композиции образует рога самой оленихи — Бугу Эне. Наиболее узнаваемый кыргызский орнамент: завитые рога барана отгоняют злых духов.' },
+  { icon: '☁️', name: 'Тумар Оюу (Облака, воздух) · Бугу Эне', kyrgyz: 'Тумар оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ неба, духовной защиты и благословения предков. Облачный узор соединяет мир живых с миром духов-покровителей.' },
+  { icon: '💧', name: 'Суу Оюу (Вода) · Бугу Эне', kyrgyz: 'Суу оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ Иссык-Куля, источника жизни, течения судьбы и очищения. Вода — место где жила Бугу Эне и откуда она спасла детей рода.' },
+  { icon: '☀️', name: 'Кун Оюу (Солнце) · Бугу Эне', kyrgyz: 'Кун оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ жизни, тепла, энергии и благополучия рода. Лучи солнца охраняют путь детей, спасённых оленихой.' },
+  { icon: '🔗', name: 'Киреше (Соединение) · Бугу Эне', kyrgyz: 'Киреше',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ единства рода, связи поколений и продолжения жизни. Соединительный орнамент скрепляет все части композиции в единое повествование.' },
+  { icon: '🛤️', name: 'Жол Оюу (Дорога, путь) · Бугу Эне', kyrgyz: 'Жол оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ пути детей, спасённых Бугу Эне, и продолжения рода. Путь — центральный мотив мифа, где олениха ведёт детей к спасению.' },
+  { icon: '🐆', name: 'Илбирс Оюу (След снежного барса) · Бугу Эне', kyrgyz: 'Илбирс оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ свободы, духовной силы и покровительства духов-хранителей. Снежный барс — страж горных перевалов и священный защитник рода.' },
+  { icon: '🕊️', name: 'Канат Оюу (Крылья птицы) · Бугу Эне', kyrgyz: 'Канат оюу',
+    group: 'shyrdak_bugu',
+    text: 'В шырдаке «Бугу Эне»: символ души, покровительства и связи с небом. Крылья птицы обеспечивают высшую защиту для всего шырдака.' },
+
+  // ══════════════════════════════════════════
+  // ПРИРОДНЫЕ УЗОРЫ (Рындин, табл. XIV–XXVI)
+  // ══════════════════════════════════════════
+  { icon: '☀️', name: 'Күн (Солнце)', kyrgyz: 'Күн',
+    group: 'nature',
+    text: 'Лучистые узоры солнца призывают космическую жизненную силу. Вихревая розетка связана с доисламским солнечным культом. Шести- и восьмиконечные формы считаются особенно защитными. (Рындин, табл. XIV)' },
+  { icon: '🌕', name: 'Толгон Ай (Полная луна)', kyrgyz: 'Толгон ай',
+    group: 'nature',
+    text: 'Полная луна символизирует завершённость, материнство и пиковую силу. Наряду с Жарты Ай (полумесяц) и Жаны Ай (новолуние) образует лунный триптих кочевой картины мира.' },
+  { icon: '🌙', name: 'Жарты Ай / Жаны Ай (Луна)', kyrgyz: 'Жарты ай / Жаны ай',
+    group: 'nature',
+    text: 'Полумесяц — переход и обновление; новолуние — новые начинания. Лунные мотивы связаны с женским началом и цикличностью природы. Короологон Ай (луна в ореоле) — знак особого покровительства.' },
+  { icon: '💧', name: 'Булак (Родник)', kyrgyz: 'Булак',
+    group: 'nature',
+    text: 'Завитые капельные формы изображают священные горные родники — основу жизни кочевников. Булут (облако) и Айламба (водоворот) — родственные мотивы воды и неба.' },
+  { icon: '🔥', name: 'Жалын (Пламя)', kyrgyz: 'Жалын',
+    group: 'nature',
+    text: 'Языки пламени символизируют священный домашний огонь, защиту очага и жизненную энергию. Огонь в юрте был объектом почитания и оберегом семьи.' },
+
+  // ══════════════════════════════════════════
+  // ЖИВОТНЫЕ (Рындин, табл. XV–XXIV)
+  // ══════════════════════════════════════════
+  { icon: '🐏', name: 'Кочкор Мүйүз (Рога барана)', kyrgyz: 'Кочкор мүйүз',
+    group: 'animal',
+    text: 'Самый узнаваемый кыргызский орнамент. Завитые рога барана символизируют богатство, мужскую силу и пастбищный уклад. Двойная форма отгоняет зло; одиночная — знак главы семьи. Кулжанын Мүйүзү (рога горного козла) — родственный мотив силы и достатка.' },
+  { icon: '🦌', name: 'Бугу / Бугунун Мүйүзү (Олень)', kyrgyz: 'Бугу / Бугунун мүйүзү',
+    group: 'animal',
+    text: 'Ветвистые рога оленя отсылают к священному оленю шаманской традиции, переносящему души между мирами. Жаш Бугун Мүйүзү (рога молодого оленя) — знак нового рода. Бугу Эне — прародительница одноимённого племени.' },
+  { icon: '🦅', name: 'Бүркүт (Орёл)', kyrgyz: 'Бүркүт',
+    group: 'animal',
+    text: 'Беркут — национальный символ. Стилизованные крылья орла означают свободу и власть. Буркуттун Тырмагы (когти орла) защищают от невидимых духов. Тоо Карлыгачтын Канаты (крыло горной ласточки) — более нежная, женская версия птичьего крыла.' },
+  { icon: '🐆', name: 'Барс / Жолборс (Барс, тигр)', kyrgyz: 'Барс / Жолборс',
+    group: 'animal',
+    text: 'Снежный барс и тигр — воплощение силы и бесстрашия. Жолборстун Тырмагы (когти тигра) и Карышкыр (волк) — мотивы хищников, защищающих от опасности. Символы мужской воинской доблести.' },
+  { icon: '🐕', name: 'Ит (Собака)', kyrgyz: 'Ит / Ит изи / Ит куйрук',
+    group: 'animal',
+    text: 'Ит Изи (след лапы собаки) и Ит Куйрук (хвост собаки) — мотивы верного пастушьего пса. Защищают от болезней, особенно на детских войлоках. Ит Куйрук в виде S-кривой символизирует непрерывность рода.' },
+  { icon: '🐦', name: 'Карга / Карган (Ворона)', kyrgyz: 'Карга',
+    group: 'animal',
+    text: 'Карганын Изи (след лапы вороны) — один из наиболее сложных по форме орнаментов, образующих переходные формы. Ворона в кыргызской традиции — вестник и страж.' },
+  { icon: '🦋', name: 'Көпөлөк (Бабочка)', kyrgyz: 'Көпөлөк',
+    group: 'animal',
+    text: 'Бабочка — символ лёгкости, преобразования и красоты. Чымын Канаты (крылья мухи) — родственный мотив с сетчатым узором, символизирующий зоркость и внимание.' },
+  { icon: '🐢', name: 'Таш Бака (Черепаха)', kyrgyz: 'Таш бака',
+    group: 'animal',
+    text: 'Черепаха — символ долголетия, терпения и прочности. Таш Баканын Башы (голова черепахи) и мотив змеи Жылан — существа, связывающие земной и подземный миры.' },
+  { icon: '🐟', name: 'Балык (Рыба)', kyrgyz: 'Балык',
+    group: 'animal',
+    text: 'Рыба — символ плодородия, воды и изобилия. Связана с мотивами Иссык-Куля и священных источников. Бака (лягушка) и Кескелдирик (ящерица) — спутники воды в орнаментальном мире.' },
+  { icon: '🕷️', name: 'Жөргөмүш (Паук) / Чаян (Скорпион)', kyrgyz: 'Жөргөмүш / Чаян',
+    group: 'animal',
+    text: 'Паук — ткач мироздания, символ мастерства и судьбы. Скорпион — защитный амулет, отпугивающий злых духов. Оба мотива редки и обладают особой сакральной силой.' },
+
+  // ══════════════════════════════════════════
+  // РАСТЕНИЯ (Рындин, табл. XXV–XXVI)
+  // ══════════════════════════════════════════
+  { icon: '🌸', name: 'Гүл (Цветок)', kyrgyz: 'Гүл',
+    group: 'plant',
+    text: 'Разнообразные цветочные мотивы: Тогуз Төбө Гүл (цветок девяти холмов), Ай-Гюли (лунный цветок), Кара Куурай Гүл (василёк), Кымгалдак (мак-самосейка). Символы красоты, расцвета и женской природы.' },
+  { icon: '🌿', name: 'Жалбырак (Лист) / Бутак (Ветка)', kyrgyz: 'Жалбырак / Бутак',
+    group: 'plant',
+    text: 'Жалбыракуу Бутак (ветка с листьями) и Куу Бутак (засохшая ветка) — мотивы жизни и угасания. Чала Желтен Жалбыракуу Бутак (ветка с обглоданными листьями) символизирует испытания. Жузум (виноград) — заимствованный мотив изобилия.' },
+  { icon: '🌾', name: 'Кылдан Чөп (Дикий ячмень) / Пахта (Хлопок)', kyrgyz: 'Кылдан чөп / Пахта',
+    group: 'plant',
+    text: 'Злаки и хлопок символизируют земледельческий труд, богатый урожай и достаток семьи. Апийзмдин Башы (головка мака) связана с вечным сном и памятью о предках.' },
+
+  // ══════════════════════════════════════════
+  // ПРЕДМЕТЫ БЫТА (Рындин, табл. XXVII–XXXV)
+  // ══════════════════════════════════════════
+  { icon: '⛺', name: 'Боз Үй (Юрта)', kyrgyz: 'Боз үй / Тюндюк',
+    group: 'object',
+    text: 'Юрта и её элементы — Тюндюк (верхний деревянный круг), Кереге (решётчатые стены), Уук (жерди) — священная модель вселенной кочевника. Тюндюк изображён на флаге Кыргызстана.' },
+  { icon: '◆', name: 'Тумар (Амулет)', kyrgyz: 'Тумар',
+    group: 'object',
+    text: 'Треугольные ромбовидные формы, отсылающие к кожаным амулетным мешочкам с молитвами. На войлоке несут ту же защитную силу, что и физический амулет. Один из немногих орнаментов с неизменным именем.' },
+  { icon: '⛓️', name: 'Чынжыр (Цепь)', kyrgyz: 'Чынжыр / Чынжырдын тогосу',
+    group: 'object',
+    text: 'Звенья цепи символизируют нерушимую связь поколений, клановый союз и взаимозависимость. Аркан (аркан-лассо) — родственный мотив, означающий путь и странствие.' },
+  { icon: '🪘', name: 'Темир Комуз (Варган)', kyrgyz: 'Темир комуз',
+    group: 'object',
+    text: 'Варган и другие музыкальные инструменты появляются в орнаменте как символы праздника, радости и духовной гармонии. Сузмо (металлические подвески) — украшения сбруи.' },
+  { icon: '👟', name: 'Тай Туяк (Пастушья обувь)', kyrgyz: 'Тай туяк',
+    group: 'object',
+    text: 'Обувь из конских копыт — символ пастушьего труда и жизни в движении. Отттук (огниво) рядом — символ домашнего очага и мужской готовности к пути.' },
+
+  // ══════════════════════════════════════════
+  // ЧЕЛОВЕК (Рындин, табл. XV)
+  // ══════════════════════════════════════════
+  { icon: '🙏', name: 'Киши / Кишинин Башы (Человек)', kyrgyz: 'Киши / Кишинин башы',
+    group: 'human',
+    text: 'Редкие антропоморфные мотивы: голова, губы, брови, рука человека. Беш Бармак (пять пальцев) — символ дружбы и единства. Наар (капиллярные линии на концах пальцев) — отпечаток уникальности каждого мастера.' },
+
+  // ══════════════════════════════════════════
+  // ПОСТОЯННЫЕ / АБСТРАКТНЫЕ (Рындин, табл. XXXVIII)
+  // ══════════════════════════════════════════
+  { icon: '〰️', name: 'Кыял (Свободный завиток)', kyrgyz: 'Кыял',
+    group: 'abstract',
+    text: 'Свободная криволинейная форма, уникальная для видения каждой мастерицы. Никакие два кыял не идентичны — это автобиографический знак внутри традиционной системы.' },
+  { icon: '🏔️', name: 'Кымдоо (Восхождение на гору)', kyrgyz: 'Кымдоо',
+    group: 'abstract',
+    text: 'Мотив движения по извилистой линии на крутую гору — символ жизненного пути и преодоления испытаний. Чач Теңге (серебряные подвески на косах) — украшение, связанное с женской красотой и статусом.' },
+  { icon: '🔮', name: 'Муйуз (Рог)', kyrgyz: 'Муйуз',
+    group: 'abstract',
+    text: 'Обобщённый мотив рога — один из немногих орнаментов с постоянным именем, не меняющимся от контекста. Основной строительный элемент многих сложных композиций.' },
+];
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  setLang(currentLang);
+  if (apiKey) {
+    showApp();
+    document.getElementById('key-status').textContent = t('key_loaded');
+    document.getElementById('key-status').className = 'key-status ok';
+  }
+  renderKB();
+  renderHistory();
+  loadSettings();
+  const ki = document.getElementById('api-key-input');
+  if (ki) ki.addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+function showApp() {
+  document.getElementById('app').classList.add('visible');
+}
+
+function loadSettings() {
+  document.getElementById('model-select').value = settings.model;
+  document.getElementById('lang-select').value = settings.lang;
+  document.getElementById('toggle-refs').checked = settings.refs;
+  document.getElementById('toggle-spirit').checked = settings.spirit;
+  document.getElementById('custom-kb').value = settings.customKB;
+  if (apiKey) document.getElementById('settings-key').value = apiKey;
+}
+
+// ═══════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════
+function saveKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    document.getElementById('key-status').textContent = t('key_err');
+    document.getElementById('key-status').className = 'key-status err';
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('shyrdak_key', apiKey);
+  document.getElementById('key-status').textContent = t('key_saved');
+  document.getElementById('key-status').className = 'key-status ok';
+  document.getElementById('settings-key').value = apiKey;
+  showApp();
+}
+
+
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(name));
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-'+name);
+  });
+}
+
+// ═══════════════════════════════════════════
+// SINGLE IMAGE HANDLING
+// ═══════════════════════════════════════════
+function handleFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  readImageFile(file, (b64, mime) => {
+    singleImageB64 = b64;
+    singleImageMime = mime;
+    showPreview(b64, mime);
+    document.getElementById('analyze-btn').disabled = false;
+  });
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('drag-over');
+}
+
+function handleDragLeave() {
+  document.getElementById('upload-zone').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  readImageFile(file, (b64, mime) => {
+    singleImageB64 = b64;
+    singleImageMime = mime;
+    showPreview(b64, mime);
+    document.getElementById('analyze-btn').disabled = false;
+  });
+}
+
+function readImageFile(file, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    cb(dataUrl.split(',')[1], file.type || 'image/jpeg');
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(b64, mime) {
+  document.getElementById('preview-img').src = `data:${mime};base64,${b64}`;
+  document.getElementById('preview-container').style.display = 'block';
+}
+
+function clearSingle() {
+  singleImageB64 = null;
+  document.getElementById('preview-container').style.display = 'none';
+  document.getElementById('preview-img').src = '';
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('file-input').value = '';
+  document.getElementById('result-area').innerHTML = '';
+}
+
+// ═══════════════════════════════════════════
+// MULTI IMAGE
+// ═══════════════════════════════════════════
+function handleMultiFile(event) {
+  const files = Array.from(event.target.files);
+  files.forEach(file => {
+    readImageFile(file, (b64, mime) => {
+      multiImages.push({ b64, mime, name: file.name });
+      renderMultiGrid();
+    });
+  });
+  event.target.value = '';
+}
+
+function removeMultiImage(idx) {
+  multiImages.splice(idx, 1);
+  renderMultiGrid();
+}
+
+function renderMultiGrid() {
+  const grid = document.getElementById('multi-grid');
+  const count = document.getElementById('multi-count');
+  grid.innerHTML = '';
+  multiImages.forEach((img, i) => {
+    const div = document.createElement('div');
+    div.className = 'multi-thumb';
+    div.innerHTML = `<img src="data:${img.mime};base64,${img.b64}" alt="${img.name}"><button class="remove-btn" onclick="removeMultiImage(${i})">✕</button>`;
+    grid.appendChild(div);
+  });
+  const addBtn = document.createElement('div');
+  addBtn.className = 'add-more-btn';
+  addBtn.title = 'Add image';
+  addBtn.innerHTML = `<input type="file" accept="image/*" multiple onchange="handleMultiFile(event)">＋`;
+  grid.appendChild(addBtn);
+
+  const n = multiImages.length;
+  count.textContent = n > 0 ? `${n} ${t('images_added')}` : '';
+  document.getElementById('shyrdak-btn').disabled = n === 0;
+}
+
+// ═══════════════════════════════════════════
+// MODE SELECTOR
+// ═══════════════════════════════════════════
+function setMode(btn, mode) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMode = mode;
+}
+
+// ═══════════════════════════════════════════
+// SYSTEM PROMPT
+// ═══════════════════════════════════════════
+function buildSystemPrompt() {
+  const lang = settings.lang || 'English';
+  const refs = settings.refs;
+  const spirit = settings.spirit;
+  const custom = settings.customKB || '';
+
+  let sys = `You are a concise expert in Kyrgyz traditional ornamental art (shyrdak felt rugs, ala-kiyiz, tush kyiz embroidery). You know the 70+ named ornament families from Ryndin's "Kyrgyzsky Natsionalny Uzor" (1948), their symbolic, cosmological, and protective meanings, regional variations, and shamanic/Islamic layering.
+
+RESPOND IN: ${lang}.
+
+FORMAT RULES — follow strictly:
+- Be concise. No filler sentences.
+- For each ornament: give Kyrgyz name (Cyrillic + romanized), 1 sentence on surface meaning, 1 sentence on deeper/protective meaning.
+- Use short bold headers for sections.
+- End with a 2-sentence summary of the overall piece.
+- Total response: under 350 words for identify mode, under 450 for others.
+${spirit ? '- Include protective/spiritual meaning briefly.' : ''}
+${refs ? '- Mention ornament category (animal/cosmic/geometric/plant) when clear.' : ''}`;
+
+  if (custom.trim()) {
+    sys += `\n\nUSER KNOWLEDGE BASE:\n${custom}`;
+  }
+
+  return sys;
+}
+
+// ═══════════════════════════════════════════
+// ANALYZE SINGLE IMAGE
+// ═══════════════════════════════════════════
+async function analyzeImage() {
+  if (!singleImageB64 || !apiKey) return;
+
+  const btn = document.getElementById('analyze-btn');
+  const area = document.getElementById('result-area');
+  btn.disabled = true;
+  area.innerHTML = `<div class="loading-wrap"><div class="weave-spinner"></div><p class="loading-text">${t('reading')}</p></div>`;
+
+  const modePrompts = {
+    identify: `Identify every distinct ornament visible. For each one state:
+- **Kyrgyz name** (Cyrillic + romanized)
+- Surface meaning (1 sentence)
+- Deeper/protective meaning (1 sentence)
+
+Then 1–2 sentences on what type of felt work this is and its likely purpose.`,
+
+    meanings: `Give a deep symbolic reading. For each ornament family:
+- **Name & type** (animal/cosmic/geometric/plant)
+- Surface meaning (1 sentence)
+- Hidden meaning: cosmological, spiritual, or social (1 sentence)
+- Protective function (1 sentence)
+
+Conclude: 2 sentences on the overall symbolic programme.`,
+
+    combined: `Read this as a narrative composition. Briefly identify the main ornaments (name + 1-sentence meaning each), then answer concisely:
+1. **Story** — what message does the composition tell?
+2. **Occasion** — what life event or purpose is this piece for?
+3. **Maker's voice** — what do the ornament choices reveal?
+4. **Colour** — what does the palette communicate (if visible)?
+
+Keep the whole response under 400 words.`
+  };
+
+  const userPrompt = modePrompts[selectedMode] || modePrompts.identify;
+  const modeLabel = {
+    identify: t('mode_identify_label'),
+    meanings: t('mode_meanings_label'),
+    combined: t('mode_combined_label')
+  }[selectedMode] || '';
+
+  try {
+    const resp = await callClaude(buildSystemPrompt(), userPrompt, [
+      { type: 'image', source: { type: 'base64', media_type: singleImageMime, data: singleImageB64 } },
+      { type: 'text', text: userPrompt }
+    ]);
+
+    const html = markdownToHTML(resp);
+    area.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span>◉</span>
+          <h3>${modeLabel}</h3>
+        </div>
+        <div class="result-body">${html}</div>
+      </div>`;
+
+    saveHistory({
+      type: 'single',
+      mode: selectedMode,
+      result: resp,
+      time: new Date().toLocaleString()
+    });
+
+  } catch (err) {
+    area.innerHTML = `<div class="result-card"><div class="result-body"><p style="color:#eb5757">Error: ${err.message}</p></div></div>`;
+  }
+
+  btn.disabled = false;
+}
+
+// ═══════════════════════════════════════════
+// ANALYZE FULL SHYRDAK (MULTI)
+// ═══════════════════════════════════════════
+async function analyzeShyrdak() {
+  if (!multiImages.length || !apiKey) return;
+
+  const btn = document.getElementById('shyrdak-btn');
+  const area = document.getElementById('shyrdak-result');
+  btn.disabled = true;
+  area.innerHTML = `<div class="loading-wrap"><div class="weave-spinner"></div><p class="loading-text">${t('weaving')} (${multiImages.length} images)</p></div>`;
+
+  const systemPrompt = buildSystemPrompt();
+  let individualReadings = [];
+
+  for (let i = 0; i < multiImages.length; i++) {
+    const img = multiImages[i];
+    area.innerHTML = `<div class="loading-wrap"><div class="weave-spinner"></div><p class="loading-text">${t('reading')} ${i+1}/${multiImages.length}</p></div>`;
+    try {
+      const r = await callClaude(systemPrompt,
+        `Image ${i+1} of ${multiImages.length}. List each ornament visible: name (Kyrgyz + romanized) and its meaning in 1–2 sentences each.`,
+        [{ type: 'image', source: { type: 'base64', media_type: img.mime, data: img.b64 } },
+         { type: 'text', text: `Identify ornaments in image ${i+1}.` }]
+      );
+      individualReadings.push(`**Image ${i+1} (${img.name}):**\n${r}`);
+    } catch (e) {
+      individualReadings.push(`**Image ${i+1}:** Error — ${e.message}`);
+    }
+  }
+
+  area.innerHTML = `<div class="loading-wrap"><div class="weave-spinner"></div><p class="loading-text">${t('weaving')}</p></div>`;
+
+  const combinedPrompt = `You have seen ${multiImages.length} images from one shyrdak composition. Individual readings:
+
+${individualReadings.join('\n\n')}
+
+Now give a unified reading (under 450 words total) covering:
+**1. Symbolic Programme** — how do the ornaments work together?
+**2. Occasion / Purpose** — what life event was this made for?
+**3. Maker's Voice** — what do the choices reveal about her?
+**4. Hidden Narrative** — the layered story in the piece.
+**5. Protective Field** — which combinations create protection?
+
+Be concise. Every section: 2–3 sentences max.`;
+
+  try {
+    const combined = await callClaudeText(systemPrompt, combinedPrompt);
+    const html = markdownToHTML(combined);
+    area.innerHTML = `
+      <div class="result-card">
+        <div class="result-header">
+          <span>◈</span>
+          <h3>${t('full_reading')} · ${multiImages.length} images</h3>
+        </div>
+        <div class="result-body">
+          <details style="margin-bottom:0.8rem">
+            <summary style="cursor:pointer;color:var(--gold-light);font-family:'Cormorant Garamond',serif;font-size:0.95rem;">${t('individual_readings')}</summary>
+            <div style="margin-top:0.7rem">${markdownToHTML(individualReadings.join('\n\n'))}</div>
+          </details>
+          <hr class="divider">
+          ${html}
+        </div>
+      </div>`;
+
+    saveHistory({
+      type: 'shyrdak',
+      mode: 'shyrdak',
+      result: combined,
+      count: multiImages.length,
+      time: new Date().toLocaleString()
+    });
+
+  } catch (err) {
+    area.innerHTML = `<div class="result-card"><div class="result-body"><p style="color:#eb5757">Error: ${err.message}</p></div></div>`;
+  }
+
+  btn.disabled = false;
+}
+
+// ═══════════════════════════════════════════
+// CLAUDE API CALLS
+// ═══════════════════════════════════════════
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => url  // direct last resort
+];
+
+function getModel() {
+  const m = (settings.model || '').trim();
+  if (m) return m;
+  return 'claude-haiku-4-5-20251001';
+}
+
+async function tryFetch(url, options) {
+  const resp = await fetch(url, options);
+  const raw = await resp.text();
+  return { resp, raw };
+}
+
+async function apiCall(body) {
+  const payload = JSON.stringify(body);
+  let lastErr = null;
+
+  for (let i = 0; i < PROXIES.length; i++) {
+    const proxyUrl = PROXIES[i](ANTHROPIC_API);
+    const isDirect = i === PROXIES.length - 1;
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+    };
+    if (isDirect) headers['anthropic-dangerous-direct-browser-calls'] = 'true';
+
+    try {
+      const { resp, raw } = await tryFetch(proxyUrl, {
+        method: 'POST',
+        headers,
+        body: payload
+      });
+
+      if (!raw || !raw.trim()) {
+        lastErr = new Error('Empty response from proxy ' + (i+1));
+        continue; // try next proxy
+      }
+
+      let data;
+      try { data = JSON.parse(raw); }
+      catch(e) {
+        lastErr = new Error('Bad JSON from proxy ' + (i+1) + ': ' + raw.slice(0, 80));
+        continue;
+      }
+
+      if (!resp.ok) {
+        let msg = `HTTP ${resp.status}`;
+        try { msg = data.error?.message || msg; } catch(_) {}
+        if (resp.status === 429) msg = 'Rate limit — wait 30 seconds and try again.';
+        if (resp.status === 401) msg = 'Invalid API key — check Settings.';
+        if (resp.status === 403) msg = 'API key permission or billing issue.';
+        throw new Error(msg); // don't retry auth errors
+      }
+
+      const text = (data.content || []).map(c => c.text || '').join('').trim();
+      if (!text) {
+        lastErr = new Error('No text in response: ' + JSON.stringify(data).slice(0, 150));
+        continue;
+      }
+
+      return text; // success
+
+    } catch (err) {
+      // Re-throw auth/billing errors immediately — no point retrying
+      if (err.message.includes('401') || err.message.includes('403') ||
+          err.message.includes('API key') || err.message.includes('billing')) {
+        throw err;
+      }
+      lastErr = err;
+      // continue to next proxy
+    }
+  }
+
+  throw new Error(
+    'All connection methods failed. Make sure you are online.\n\nLast error: ' +
+    (lastErr?.message || 'unknown')
+  );
+}
+
+async function callClaude(system, textPrompt, contentBlocks) {
+  return apiCall({
+    model: getModel(),
+    max_tokens: 1500,
+    system,
+    messages: [{ role: 'user', content: contentBlocks }]
+  });
+}
+
+async function callClaudeText(system, text) {
+  return apiCall({
+    model: getModel(),
+    max_tokens: 1500,
+    system,
+    messages: [{ role: 'user', content: text }]
+  });
+}
+
+// ═══════════════════════════════════════════
+// MARKDOWN → HTML
+// ═══════════════════════════════════════════
+function markdownToHTML(md) {
+  if (!md) return '';
+  let html = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+    .replace(/^## (.+)$/gm, '<h4>$1</h4>')
+    .replace(/^# (.+)$/gm, '<h4>$1</h4>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^[\-\*] (.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*?<\/li>)(\n(?!<li>)|$)/gs, m => '<ul>' + m + '</ul>')
+    .replace(/\n\n+/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  return '<p>' + html + '</p>';
+}
+
+// ═══════════════════════════════════════════
+// KNOWLEDGE BASE RENDER
+// ═══════════════════════════════════════════
+function renderKB() {
+  const grid = document.getElementById('kb-grid');
+
+  const groupMeta = {
+    shyrdak_bugu: { label: '🦌 Шырдак «Бугу Эне»', desc: 'Орнаменты священного шырдака о прародительнице рода' },
+    nature:   { label: '🌿 Природные узоры', desc: 'Солнце, луна, вода, огонь — табл. XIV–XXVI по Рындину' },
+    animal:   { label: '🐏 Животные', desc: 'Узоры, восходящие к живым существам — табл. XV–XXIV' },
+    plant:    { label: '🌸 Растительный мир', desc: 'Цветы, листья, злаки — табл. XXV–XXVI' },
+    object:   { label: '⛺ Предметы быта', desc: 'Юрта, амулеты, инструменты — табл. XXVII–XXXV' },
+    human:    { label: '🙏 Человек', desc: 'Антропоморфные мотивы — табл. XV' },
+    abstract: { label: '〰️ Постоянные / абстрактные', desc: 'Орнаменты с неизменным именем — табл. XXXVIII' },
+  };
+
+  const groups = {};
+  ORNAMENT_KB.forEach(o => {
+    const g = o.group || 'other';
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(o);
+  });
+
+  let html = '';
+  Object.entries(groupMeta).forEach(([key, meta]) => {
+    if (!groups[key]) return;
+    html += `
+      <div class="kb-section-header">
+        <h2>${meta.label}</h2>
+        <p>${meta.desc}</p>
+      </div>
+      <div class="kb-group-grid">
+        ${groups[key].map(o => `
+          <div class="kb-card">
+            <h3><span class="kb-icon">${o.icon}</span>${o.name}</h3>
+            <p style="color:var(--gold-light);font-style:italic;margin-bottom:0.4rem;font-family:'Cormorant Garamond',serif">${o.kyrgyz}</p>
+            <p>${o.text}</p>
+          </div>
+        `).join('')}
+      </div>`;
+  });
+
+  grid.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function saveHistory(item) {
+  history.unshift(item);
+  if (history.length > 20) history.pop();
+  localStorage.setItem('shyrdak_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!history.length) {
+    list.innerHTML = `<div class="empty-state"><span class="empty-icon">◎</span>${t('no_history')}</div>`;
+    return;
+  }
+  list.innerHTML = history.map((item, i) => `
+    <div class="history-item" onclick="showHistoryItem(${i})">
+      <div style="width:60px;height:60px;flex-shrink:0;background:rgba(0,0,0,0.3);border:1px solid rgba(200,150,42,0.2);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1.5rem">
+        ${item.type === 'shyrdak' ? '◈' : '◉'}
+      </div>
+      <div class="history-meta">
+        <strong>${item.type === 'shyrdak' ? `${t('full_shyrdak')} (${item.count})` : item.mode}</strong>
+        <span>${item.time}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showHistoryItem(i) {
+  const item = history[i];
+  if (!item) return;
+  switchTab('analyze');
+  const area = document.getElementById('result-area');
+  area.innerHTML = `
+    <div class="result-card">
+      <div class="result-header">
+        <span>◎</span>
+        <h3>${t('from_history')} · ${item.time}</h3>
+      </div>
+      <div class="result-body">${markdownToHTML(item.result)}</div>
+    </div>`;
+  area.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════
+function applySettings() {
+  const newKey = document.getElementById('settings-key').value.trim();
+  if (newKey && newKey.startsWith('sk-ant-')) {
+    apiKey = newKey;
+    localStorage.setItem('shyrdak_key', apiKey);
+  }
+  settings.model    = document.getElementById('model-select').value;
+  settings.lang     = document.getElementById('lang-select').value;
+  settings.refs     = document.getElementById('toggle-refs').checked;
+  settings.spirit   = document.getElementById('toggle-spirit').checked;
+  settings.customKB = document.getElementById('custom-kb').value;
+  localStorage.setItem('shyrdak_settings', JSON.stringify(settings));
+  // Sync UI language with selected response language
+  const langReverseMap = { 'English': 'en', 'Kyrgyz': 'ky', 'Russian': 'ru' };
+  const uiLang = langReverseMap[settings.lang];
+  if (uiLang && uiLang !== currentLang) {
+    currentLang = uiLang;
+    localStorage.setItem('shyrdak_ui_lang', uiLang);
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent.toLowerCase() === uiLang);
+    });
+    applyTranslations();
+  }
+  showToast(t('settings_saved'));
+}
+
+function saveCustomKB() {
+  settings.customKB = document.getElementById('custom-kb').value;
+  localStorage.setItem('shyrdak_settings', JSON.stringify(settings));
+  showToast(t('settings_saved'));
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
